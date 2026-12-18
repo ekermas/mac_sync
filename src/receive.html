@@ -1,0 +1,66 @@
+<h1>Синхронизация с GitHub</h1>
+<p id="intro">
+  Считайте цветной QR с экрана ноутбука. Перед публикацией вы сможете проверить изменения.
+</p>
+<section id="scan" class="box">
+  <div id="view" hidden><video playsinline muted autoplay></video></div>
+  <div class="row"><span id="state">Камера выключена</span><strong id="percent"></strong></div>
+  <progress value="0" max="1" id="progress" hidden></progress>
+  <small id="hint">Весь квадрат вместе с белой рамкой должен попасть в кадр.</small>
+  <button id="start" class="primary">Включить камеру</button>
+</section>
+<section id="review" hidden>
+  <article>
+    <span class="badge">SHA-256 проверен</span>
+    <h2 id="repo"></h2>
+    <div class="mono" id="route"></div>
+    <p id="info"></p>
+    <small>Сверьте код с экраном ноутбука</small>
+    <strong class="mono" id="checksum"></strong>
+    <div id="history"></div>
+  </article>
+  <article id="login">
+    <h2>Подключить GitHub</h2>
+    <p>Для проверки базы и сборки файлов нужен токен с доступом к выбранному репозиторию.</p>
+    <small
+      >Fine-grained token · Contents и Pull requests — Read and write. Токен остаётся в памяти
+      вкладки и передаётся только в API GitHub.</small
+    >
+    <label for="token">Токен GitHub</label>
+    <input
+      type="password"
+      id="token"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      placeholder="github_pat_…"
+    />
+    <button class="primary" id="check">Проверить изменения</button>
+    <small>На этом шаге GitHub открывается только для чтения.</small>
+  </article>
+  <article id="confirm" hidden>
+    <span class="badge" id="visibility"></span>
+    <h2 id="title"></h2>
+    <div id="description"></div>
+    <p id="notice"></p>
+    <div id="files"></div>
+    <label
+      ><input type="checkbox" id="consent" />Код совпадает. Я проверил репозиторий, все коммиты и
+      разрешаю их публикацию.</label
+    >
+    <button id="publish" class="primary" disabled>Создать pull request</button>
+    <small>Будет создана отдельная ветка. Слияние выполняется вручную в GitHub.</small>
+  </article>
+</section>
+<article id="done" hidden>
+  <span class="badge">Готово</span>
+  <h2 id="result"></h2>
+  <p>Показ QR на ноутбуке можно остановить.</p>
+  <a class="button primary" rel="noopener noreferrer" id="link" target="_blank"
+    >Открыть PR в GitHub ↗</a
+  >
+</article>
+<p id="status" aria-live="polite"></p>
+<p id="error" role="alert"></p>
+<button id="clear" hidden>Сбросить сеанс</button>

@@ -1,0 +1,41 @@
+<div id="stage">
+  <aside>
+    <span class="badge" id="badge">Без подключения к сети</span>
+    <h1>Передать коммиты</h1>
+    <p>Откройте приёмник на телефоне и наведите камеру на квадрат.</p>
+    <article>
+      <h2 id="repo"></h2>
+      <div class="mono" id="route"></div>
+      <details>
+        <summary id="summary"></summary>
+        <div id="history"></div>
+      </details>
+      <small>Сверьте код на телефоне</small>
+      <strong class="mono" id="checksum"></strong>
+    </article>
+    <div class="row">
+      <select aria-label="Плотность" id="profile">
+        <option value="0">QR 18 · крупный</option>
+        <option value="1">QR 25 · плотный</option>
+        <option value="2">QR 27 · быстрый</option>
+      </select>
+      <select aria-label="Скорость" id="fps">
+        <option value="3">3 кадра/с</option>
+        <option value="6" selected>6 кадров/с</option>
+        <option value="10">10 кадров/с</option>
+        <option value="15">15 кадров/с</option>
+      </select>
+    </div>
+    <label><input type="checkbox" id="mono" />Чёрно-белый режим</label>
+    <div class="row">
+      <button class="primary" id="pause">Пауза</button><button id="expand">На весь экран</button>
+    </div>
+    <p id="error" role="alert"></p>
+    <small style="margin-top: 14px"
+      >Содержимое QR видно любой камере. При смене плотности начните приём заново. После передачи
+      закройте вкладку.</small
+    >
+  </aside>
+  <div id="screen"><canvas id="qr"></canvas></div>
+</div>
+<div hidden id="wire">@@PACKET@@</div>

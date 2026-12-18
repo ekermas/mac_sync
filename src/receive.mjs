@@ -1,0 +1,247 @@
+import { Receiver, unpack, decoder } from './protocol.mjs';
+import { client, prepare, publish } from './github.mjs';
+const $ = (id) => document.getElementById(id);
+const video = document.querySelector('video'),
+  canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const rx = new Receiver();
+let stream,
+  worker,
+  pkg,
+  plan,
+  api,
+  waiting = false,
+  complete = false;
+const report = (txt) => ($('status').textContent = txt);
+const error = (e) => {
+  $('error').textContent = e.message || String(e);
+  $('error').scrollIntoView({ block: 'nearest' });
+};
+function stop() {
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  video.srcObject = null;
+  worker?.terminate();
+  worker = null;
+  waiting = false;
+  $('view').hidden = true;
+  $('start').textContent = 'Включить камеру';
+  $('state').textContent = 'Камера выключена';
+}
+function details(parent, title, desc) {
+  const el = document.createElement('details'),
+    s = document.createElement('summary');
+  s.textContent = title;
+  el.append(s);
+  el.ontoggle = () => {
+    if (!el.open || el.childElementCount > 1) return;
+    const p = document.createElement('pre');
+    p.textContent = desc();
+    el.append(p);
+  };
+  parent.append(el);
+}
+function showPackage() {
+  $('intro').hidden = $('scan').hidden = true;
+  $('review').hidden = false;
+  $('repo').textContent = pkg.repo;
+  $('route').textContent =
+    pkg.local +
+    ' → ' +
+    pkg.base +
+    '\n' +
+    pkg.commit.slice(0, 8) +
+    '..' +
+    pkg.commits.at(-1).id.slice(0, 8);
+  $('info').textContent =
+    'Коммитов · ' +
+    pkg.commits.length +
+    '    Изменений · ' +
+    pkg.commits.reduce((n, c) => n + c.files.length, 0);
+  $('checksum').textContent = pkg.digest.slice(0, 16);
+  for (const c of pkg.commits)
+    details($('history'), c.id.slice(0, 7) + '  ' + c.message.split('\n')[0], () =>
+      [
+        c.message,
+        c.author.name + ' <' + c.author.email + '>',
+        c.author.date,
+        ...c.files.map(
+          (f) => (f.size < 0 ? 'Удалить' : f.old ? 'Изменить' : 'Добавить') + '  ' + f.path,
+        ),
+      ].join('\n'),
+    );
+  window.scrollTo(0, 0);
+}
+async function consume(blocks) {
+  if (complete) return;
+  for (const b of blocks) {
+    if (!rx.push(b)) continue;
+    const frac = rx.got / rx.count;
+    $('progress').hidden = false;
+    $('progress').value = frac;
+    $('percent').textContent = Math.floor(frac * 100) + '%';
+    $('state').textContent = 'Принято ' + rx.got + ' из ' + rx.count;
+    $('hint').textContent = 'Пропущенные части восстановятся из следующих кадров.';
+    if (rx.got === rx.count) {
+      complete = true;
+      stop();
+      $('start').disabled = true;
+      try {
+        pkg = await unpack(rx.data);
+        showPackage();
+      } catch (e) {
+        error(e);
+      }
+      break;
+    }
+  }
+}
+function capture() {
+  if (!stream || !worker) return;
+  const n = Math.min(video.videoWidth, video.videoHeight);
+  if (n && !waiting) {
+    const w = Math.min(860, n);
+    if (canvas.width !== w) canvas.width = canvas.height = w;
+    ctx.drawImage(video, (video.videoWidth - n) / 2, (video.videoHeight - n) / 2, n, n, 0, 0, w, w);
+    const image = ctx.getImageData(0, 0, w, w).data;
+    waiting = true;
+    worker.postMessage({ image, width: w }, [image.buffer]);
+  }
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(capture);
+  else requestAnimationFrame(capture);
+}
+$('start').onclick = async () => {
+  if (stream) {
+    stop();
+    return;
+  }
+  $('error').textContent = '';
+  $('start').disabled = true;
+  try {
+    if (!isSecureContext || !navigator.mediaDevices)
+      throw Error('Для камеры откройте сайт по HTTPS в Safari или Chrome.');
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
+      audio: false,
+    });
+    const uri = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
+    worker = new Worker(uri);
+    URL.revokeObjectURL(uri);
+    worker.onmessage = (e) => {
+      waiting = false;
+      consume(e.data);
+    };
+    worker.onerror = () => {
+      stop();
+      error(Error('Ошибка декодирования. Перезапустите камеру.'));
+    };
+    $('view').hidden = false;
+    $('clear').hidden = false;
+    video.srcObject = stream;
+    await video.play();
+    $('state').textContent = 'Поиск QR';
+    $('start').textContent = 'Остановить камеру';
+    capture();
+  } catch (e) {
+    stop();
+    error(e);
+  } finally {
+    $('start').disabled = false;
+  }
+};
+function preview(f) {
+  if (!f.data) return 'Этот файл будет удалён.';
+  let text;
+  try {
+    text = decoder.decode(f.data.subarray(0, 24000), { stream: true });
+  } catch {}
+  return typeof text !== 'string' || text.includes('\0')
+    ? 'Двоичный файл · ' + f.data.length + ' Б · ' + f.id
+    : text + (f.data.length > 24000 ? '\n… Показано начало файла' : '');
+}
+function review() {
+  $('login').hidden = true;
+  $('confirm').hidden = false;
+  $('title').textContent = plan.title;
+  $('visibility').textContent = plan.repo + ' · ' + plan.visibility;
+  details($('description'), 'Описание PR и исходные SHA', () => plan.body);
+  $('notice').textContent =
+    (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
+    'Ветка ' +
+    plan.branch +
+    ' → ' +
+    plan.base +
+    '. Будут отправлены и промежуточные версии файлов. Могут запуститься GitHub Actions.';
+  $('notice').className = 'warning';
+  for (const c of plan.steps) {
+    const b = document.createElement('strong');
+    b.textContent = c.source.slice(0, 8) + ' · ' + c.message.split('\n')[0];
+    $('files').append(b);
+    for (const f of c.changes)
+      details($('files'), f.action + ' · ' + f.path + (f.mode === '100755' ? ' (+x)' : ''), () =>
+        preview(f),
+      );
+  }
+  $('confirm').scrollIntoView();
+}
+async function perform(btn, fn) {
+  btn.disabled = true;
+  $('error').textContent = '';
+  $('clear').disabled = true;
+  try {
+    await fn();
+  } catch (e) {
+    error(e);
+  } finally {
+    btn.disabled = false;
+    $('clear').disabled = false;
+    report('');
+  }
+}
+$('check').onclick = () =>
+  perform($('check'), async () => {
+    report('Чтение базовой ветки…');
+    const candidate = client(pkg.repo, $('token').value.trim());
+    $('token').value = '';
+    plan = await prepare(pkg, candidate, report);
+    api = candidate;
+    review();
+  });
+$('consent').onchange = () => ($('publish').disabled = !$('consent').checked);
+$('publish').onclick = () =>
+  perform($('publish'), async () => {
+    if (!$('consent').checked) return;
+    $('consent').disabled = true;
+    try {
+      const number = await publish(plan, api, report);
+      api = null;
+      $('result').textContent = plan.repo + ' · PR #' + number;
+      $('link').href = 'https://github.com/' + plan.repo + '/pull/' + number;
+      $('done').hidden = false;
+      $('review').hidden = true;
+      window.scrollTo(0, 0);
+    } catch (e) {
+      $('consent').disabled = false;
+      throw Error(
+        e.message +
+          (plan.created ? ' Ветка ' + plan.branch + ' уже создана. Можно повторить запрос.' : ''),
+      );
+    }
+  });
+$('clear').onclick = () => {
+  stop();
+  $('token').value = '';
+  location.reload();
+};
+window.addEventListener('pagehide', () => {
+  stop();
+  api = null;
+  $('token').value = '';
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});

@@ -1,0 +1,23 @@
+{
+  "name": "mac-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QR Sync — перенос локальных коммитов в GitHub Pull Request через цветной QR",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "jsqr": "^1.4.0",
+    "playwright": "^1.56.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && python3 fixture.py && node integration.mjs",
+    "test:browser": "npm test && node browser-test.mjs"
+  }
+}

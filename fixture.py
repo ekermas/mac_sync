@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+import tempfile, subprocess, os, sys
+from pathlib import Path
+here = Path.cwd()
+(here / 'fixture').mkdir(exist_ok=True)
+folder = Path(tempfile.mkdtemp(dir=here / 'fixture'))
+(here / 'testdir').write_text(str(folder))
+os.chdir(folder)
+
+def g(*args):
+    return subprocess.check_output(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', *args]).decode().strip()
+g('init', '-q', '-b', 'main')
+g('remote', 'add', 'origin', 'git@github.com:example/demo.git')
+Path('docs').mkdir()
+Path('docs/a.md').write_text('Hello world\n' * 6000)
+Path('docs/b.txt').write_text('Bye')
+g('add', '.')
+g('commit', '-qm', 'base')
+g('update-ref', 'refs/remotes/origin/main', g('rev-parse', 'HEAD'))
+g('branch', '--set-upstream-to=origin/main')
+Path('docs/a.md').write_text('Hello world\n' * 3000 + 'Мир\n' + 'Hello world\n' * 3000)
+Path('docs/b.txt').unlink()
+Path('file.bin').write_bytes(os.urandom(3300))
+g('add', '.')
+g('commit', '-qm', 'Правка документа')
+Path('docs/a.md').write_text('hello!\n' + Path('docs/a.md').read_text())
+Path('файл.txt').write_text('привет')
+g('add', '.')
+g('commit', '-qm', 'Вторая правка')
+Path('docs/a.md').write_text('SECRET UNCOMMITTED')
+g('add', '.')
+Path('junk').write_text('untracked')
+subprocess.run([sys.executable, here / 'sync.py', '-o', folder / 'send.html'], check=True)

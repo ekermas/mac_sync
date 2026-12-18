@@ -1,0 +1,372 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ziNS5qFqqWpLbAgNQh3hEMsCY9kSOZ4AvodY4KnUEEY='; worker-src blob:; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>QR Sync · Передача</title><style>* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #172626;
+  background: #f5f6f2;
+  --green: #056752;
+  --line: #d9dfd9;
+}
+body {
+  margin: 0;
+}
+header,
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 0 20px;
+}
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 26px auto 36px;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+header svg {
+  background: #103d34;
+  color: white;
+  border-radius: 10px;
+  padding: 7px;
+  width: 37px;
+  height: 37px;
+}
+header span {
+  margin-left: auto;
+  color: #526a60;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 12px;
+}
+h1 {
+  font-size: clamp(29px, 4vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -1.4px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+p,
+small {
+  color: #53655c;
+}
+small {
+  display: block;
+  font-size: 13px;
+}
+main {
+  padding-bottom: 42px;
+}
+article,
+section.box {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  margin: 18px 0;
+}
+button,
+.button,
+select,
+input {
+  font: inherit;
+  border-radius: 11px;
+  border: 1px solid #bacac3;
+  background: white;
+  color: #18443b;
+  padding: 12px;
+  min-height: 48px;
+  max-width: 100%;
+}
+button,
+.button {
+  cursor: pointer;
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  width: 100%;
+  font-weight: 600;
+  margin-top: 12px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.primary {
+  background: var(--green);
+  border: 1px solid var(--green);
+  color: white;
+}
+.primary:hover {
+  background: #004c3d;
+}
+button:hover {
+  background: #f0f6f4;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 15px 0 6px;
+}
+input {
+  width: 100%;
+}
+input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  margin: 0 6px 0 0;
+  accent-color: var(--green);
+  vertical-align: middle;
+}
+[hidden] {
+  display: none !important;
+}
+#view {
+  background: #102b25;
+  border-radius: 16px;
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  margin: 18px 0;
+}
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#view:after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 2px solid #9bffcbac;
+  border-radius: 10px;
+  box-shadow: 0 0 0 90px #0004;
+}
+#progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--green);
+}
+#state {
+  font-weight: 600;
+  color: var(--green);
+}
+#error:not(:empty),
+.warning {
+  background: #fff1d4;
+  color: #713500;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+#error:empty {
+  display: none;
+}
+code,
+pre,
+.mono {
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+pre {
+  background: #f1f4f2;
+  padding: 12px;
+  max-height: 270px;
+  overflow: auto;
+  border-radius: 10px;
+}
+strong,
+details,
+div,
+p,
+small {
+  overflow-wrap: anywhere;
+}
+details {
+  margin: 12px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+summary b {
+  color: var(--green);
+}
+.badge {
+  display: inline-block;
+  background: #d8f2e6;
+  color: #045640;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+#stage {
+  display: grid;
+  grid-template-columns: minmax(260px, 350px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+}
+.sender main,
+.sender header {
+  max-width: 1400px;
+  padding-left: 4vw;
+  padding-right: 4vw;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  width: min(100%, 78vh);
+  margin: auto;
+  image-rendering: pixelated;
+  background: white;
+  aspect-ratio: 1;
+}
+#screen:fullscreen {
+  background: white;
+  display: grid;
+  place-items: center;
+}
+#screen:fullscreen canvas {
+  width: min(100vw, 100vh);
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+select {
+  flex: 1;
+  font-size: 14px;
+  min-width: 0;
+}
+a {
+  color: #006853;
+}
+@media (max-width: 780px) {
+  #stage {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+  #screen,
+  aside {
+    width: 100%;
+  }
+  header {
+    margin: 18px auto 24px;
+  }
+  article,
+  section.box {
+    padding: 16px;
+  }
+}
+</style></head>
+<body class="sender"><header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M11 6h4a4 4 0 0 1 4 4v6m-5-2 5 5 5-5"/></svg><b>QR Sync</b><span>01 / Передача</span></header>
+<main><div id="stage">
+  <aside>
+    <span class="badge" id="badge">Без подключения к сети</span>
+    <h1>Передать коммиты</h1>
+    <p>Откройте приёмник на телефоне и наведите камеру на квадрат.</p>
+    <article>
+      <h2 id="repo"></h2>
+      <div class="mono" id="route"></div>
+      <details>
+        <summary id="summary"></summary>
+        <div id="history"></div>
+      </details>
+      <small>Сверьте код на телефоне</small>
+      <strong class="mono" id="checksum"></strong>
+    </article>
+    <div class="row">
+      <select aria-label="Плотность" id="profile">
+        <option value="0">QR 18 · крупный</option>
+        <option value="1">QR 25 · плотный</option>
+        <option value="2">QR 27 · быстрый</option>
+      </select>
+      <select aria-label="Скорость" id="fps">
+        <option value="3">3 кадра/с</option>
+        <option value="6" selected>6 кадров/с</option>
+        <option value="10">10 кадров/с</option>
+        <option value="15">15 кадров/с</option>
+      </select>
+    </div>
+    <label><input type="checkbox" id="mono" />Чёрно-белый режим</label>
+    <div class="row">
+      <button class="primary" id="pause">Пауза</button><button id="expand">На весь экран</button>
+    </div>
+    <p id="error" role="alert"></p>
+    <small style="margin-top: 14px"
+      >Содержимое QR видно любой камере. При смене плотности начните приём заново. После передачи
+      закройте вкладку.</small
+    >
+  </aside>
+  <div id="screen"><canvas id="qr"></canvas></div>
+</div>
+<div hidden id="wire">@@PACKET@@</div>
+</main><script>(()=>{var xe=Object.create;var St=Object.defineProperty;var Re=Object.getOwnPropertyDescriptor;var Le=Object.getOwnPropertyNames;var Ue=Object.getPrototypeOf,_e=Object.prototype.hasOwnProperty;var p=(e,t)=>()=>(t||e((t={exports:{}}).exports,t),t.exports);var De=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of Le(t))!_e.call(e,o)&&o!==n&&St(e,o,{get:()=>t[o],enumerable:!(r=Re(t,o))||r.enumerable});return e};var qe=(e,t,n)=>(n=e!=null?xe(Ue(e)):{},De(t||!e||!e.__esModule?St(n,"default",{value:e,enumerable:!0}):n,e));var M=p(R=>{var at,ke=[0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706];R.getSymbolSize=function(t){if(!t)throw new Error('"version" cannot be null or undefined');if(t<1||t>40)throw new Error('"version" should be in range from 1 to 40');return t*4+17};R.getSymbolTotalCodewords=function(t){return ke[t]};R.getBCHDigit=function(e){let t=0;for(;e!==0;)t++,e>>>=1;return t};R.setToSJISFunction=function(t){if(typeof t!="function")throw new Error('"toSJISFunc" is not a valid function.');at=t};R.isKanjiModeEnabled=function(){return typeof at<"u"};R.toSJIS=function(t){return at(t)}});var $=p(A=>{A.L={bit:1};A.M={bit:0};A.Q={bit:3};A.H={bit:2};function Fe(e){if(typeof e!="string")throw new Error("Param is not a string");switch(e.toLowerCase()){case"l":case"low":return A.L;case"m":case"medium":return A.M;case"q":case"quartile":return A.Q;case"h":case"high":return A.H;default:throw new Error("Unknown EC Level: "+e)}}A.isValid=function(t){return t&&typeof t.bit<"u"&&t.bit>=0&&t.bit<4};A.from=function(t,n){if(A.isValid(t))return t;try{return Fe(t)}catch{return n}}});var Rt=p((kn,xt)=>{function Pt(){this.buffer=[],this.length=0}Pt.prototype={get:function(e){let t=Math.floor(e/8);return(this.buffer[t]>>>7-e%8&1)===1},put:function(e,t){for(let n=0;n<t;n++)this.putBit((e>>>t-n-1&1)===1)},getLengthInBits:function(){return this.length},putBit:function(e){let t=Math.floor(this.length/8);this.buffer.length<=t&&this.buffer.push(0),e&&(this.buffer[t]|=128>>>this.length%8),this.length++}};xt.exports=Pt});var Ut=p((Fn,Lt)=>{function V(e){if(!e||e<1)throw new Error("BitMatrix size must be defined and greater than 0");this.size=e,this.data=new Uint8Array(e*e),this.reservedBit=new Uint8Array(e*e)}V.prototype.set=function(e,t,n,r){let o=e*this.size+t;this.data[o]=n,r&&(this.reservedBit[o]=!0)};V.prototype.get=function(e,t){return this.data[e*this.size+t]};V.prototype.xor=function(e,t,n){this.data[e*this.size+t]^=n};V.prototype.isReserved=function(e,t){return this.reservedBit[e*this.size+t]};Lt.exports=V});var _t=p(G=>{var ze=M().getSymbolSize;G.getRowColCoords=function(t){if(t===1)return[];let n=Math.floor(t/7)+2,r=ze(t),o=r===145?26:Math.ceil((r-13)/(2*n-2))*2,s=[r-7];for(let i=1;i<n-1;i++)s[i]=s[i-1]-o;return s.push(6),s.reverse()};G.getPositions=function(t){let n=[],r=G.getRowColCoords(t),o=r.length;for(let s=0;s<o;s++)for(let i=0;i<o;i++)s===0&&i===0||s===0&&i===o-1||s===o-1&&i===0||n.push([r[s],r[i]]);return n}});var kt=p(qt=>{var Ve=M().getSymbolSize,Dt=7;qt.getPositions=function(t){let n=Ve(t);return[[0,0],[n-Dt,0],[0,n-Dt]]}});var Ft=p(d=>{d.Patterns={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var L={N1:3,N2:3,N3:40,N4:10};d.isValid=function(t){return t!=null&&t!==""&&!isNaN(t)&&t>=0&&t<=7};d.from=function(t){return d.isValid(t)?parseInt(t,10):void 0};d.getPenaltyN1=function(t){let n=t.size,r=0,o=0,s=0,i=null,a=null;for(let u=0;u<n;u++){o=s=0,i=a=null;for(let c=0;c<n;c++){let l=t.get(u,c);l===i?o++:(o>=5&&(r+=L.N1+(o-5)),i=l,o=1),l=t.get(c,u),l===a?s++:(s>=5&&(r+=L.N1+(s-5)),a=l,s=1)}o>=5&&(r+=L.N1+(o-5)),s>=5&&(r+=L.N1+(s-5))}return r};d.getPenaltyN2=function(t){let n=t.size,r=0;for(let o=0;o<n-1;o++)for(let s=0;s<n-1;s++){let i=t.get(o,s)+t.get(o,s+1)+t.get(o+1,s)+t.get(o+1,s+1);(i===4||i===0)&&r++}return r*L.N2};d.getPenaltyN3=function(t){let n=t.size,r=0,o=0,s=0;for(let i=0;i<n;i++){o=s=0;for(let a=0;a<n;a++)o=o<<1&2047|t.get(i,a),a>=10&&(o===1488||o===93)&&r++,s=s<<1&2047|t.get(a,i),a>=10&&(s===1488||s===93)&&r++}return r*L.N3};d.getPenaltyN4=function(t){let n=0,r=t.data.length;for(let s=0;s<r;s++)n+=t.data[s];return Math.abs(Math.ceil(n*100/r/5)-10)*L.N4};function He(e,t,n){switch(e){case d.Patterns.PATTERN000:return(t+n)%2===0;case d.Patterns.PATTERN001:return t%2===0;case d.Patterns.PATTERN010:return n%3===0;case d.Patterns.PATTERN011:return(t+n)%3===0;case d.Patterns.PATTERN100:return(Math.floor(t/2)+Math.floor(n/3))%2===0;case d.Patterns.PATTERN101:return t*n%2+t*n%3===0;case d.Patterns.PATTERN110:return(t*n%2+t*n%3)%2===0;case d.Patterns.PATTERN111:return(t*n%3+(t+n)%2)%2===0;default:throw new Error("bad maskPattern:"+e)}}d.applyMask=function(t,n){let r=n.size;for(let o=0;o<r;o++)for(let s=0;s<r;s++)n.isReserved(s,o)||n.xor(s,o,He(t,s,o))};d.getBestMask=function(t,n){let r=Object.keys(d.Patterns).length,o=0,s=1/0;for(let i=0;i<r;i++){n(i),d.applyMask(i,t);let a=d.getPenaltyN1(t)+d.getPenaltyN2(t)+d.getPenaltyN3(t)+d.getPenaltyN4(t);d.applyMask(i,t),a<s&&(s=a,o=i)}return o}});var lt=p(ct=>{var T=$(),Q=[1,1,1,1,1,1,1,1,1,1,2,2,1,2,2,4,1,2,4,4,2,4,4,4,2,4,6,5,2,4,6,6,2,5,8,8,4,5,8,8,4,5,8,11,4,8,10,11,4,9,12,16,4,9,16,16,6,10,12,18,6,10,17,16,6,11,16,19,6,13,18,21,7,14,21,25,8,16,20,25,8,17,23,25,9,17,23,34,9,18,25,30,10,20,27,32,12,21,29,35,12,23,34,37,12,25,34,40,13,26,35,42,14,28,38,45,15,29,40,48,16,31,43,51,17,33,45,54,18,35,48,57,19,37,51,60,19,38,53,63,20,40,56,66,21,43,59,70,22,45,62,74,24,47,65,77,25,49,68,81],X=[7,10,13,17,10,16,22,28,15,26,36,44,20,36,52,64,26,48,72,88,36,64,96,112,40,72,108,130,48,88,132,156,60,110,160,192,72,130,192,224,80,150,224,264,96,176,260,308,104,198,288,352,120,216,320,384,132,240,360,432,144,280,408,480,168,308,448,532,180,338,504,588,196,364,546,650,224,416,600,700,224,442,644,750,252,476,690,816,270,504,750,900,300,560,810,960,312,588,870,1050,336,644,952,1110,360,700,1020,1200,390,728,1050,1260,420,784,1140,1350,450,812,1200,1440,480,868,1290,1530,510,924,1350,1620,540,980,1440,1710,570,1036,1530,1800,570,1064,1590,1890,600,1120,1680,1980,630,1204,1770,2100,660,1260,1860,2220,720,1316,1950,2310,750,1372,2040,2430];ct.getBlocksCount=function(t,n){switch(n){case T.L:return Q[(t-1)*4+0];case T.M:return Q[(t-1)*4+1];case T.Q:return Q[(t-1)*4+2];case T.H:return Q[(t-1)*4+3];default:return}};ct.getTotalCodewordsCount=function(t,n){switch(n){case T.L:return X[(t-1)*4+0];case T.M:return X[(t-1)*4+1];case T.Q:return X[(t-1)*4+2];case T.H:return X[(t-1)*4+3];default:return}}});var zt=p(W=>{var H=new Uint8Array(512),Z=new Uint8Array(256);(function(){let t=1;for(let n=0;n<255;n++)H[n]=t,Z[t]=n,t<<=1,t&256&&(t^=285);for(let n=255;n<512;n++)H[n]=H[n-255]})();W.log=function(t){if(t<1)throw new Error("log("+t+")");return Z[t]};W.exp=function(t){return H[t]};W.mul=function(t,n){return t===0||n===0?0:H[Z[t]+Z[n]]}});var Vt=p(K=>{var ft=zt();K.mul=function(t,n){let r=new Uint8Array(t.length+n.length-1);for(let o=0;o<t.length;o++)for(let s=0;s<n.length;s++)r[o+s]^=ft.mul(t[o],n[s]);return r};K.mod=function(t,n){let r=new Uint8Array(t);for(;r.length-n.length>=0;){let o=r[0];for(let i=0;i<n.length;i++)r[i]^=ft.mul(n[i],o);let s=0;for(;s<r.length&&r[s]===0;)s++;r=r.slice(s)}return r};K.generateECPolynomial=function(t){let n=new Uint8Array([1]);for(let r=0;r<t;r++)n=K.mul(n,new Uint8Array([1,ft.exp(r)]));return n}});var Jt=p((Yn,Kt)=>{var Ht=Vt();function gt(e){this.genPoly=void 0,this.degree=e,this.degree&&this.initialize(this.degree)}gt.prototype.initialize=function(t){this.degree=t,this.genPoly=Ht.generateECPolynomial(this.degree)};gt.prototype.encode=function(t){if(!this.genPoly)throw new Error("Encoder not initialized");let n=new Uint8Array(t.length+this.degree);n.set(t);let r=Ht.mod(n,this.genPoly),o=this.degree-r.length;if(o>0){let s=new Uint8Array(this.degree);return s.set(r,o),s}return r};Kt.exports=gt});var dt=p(vt=>{vt.isValid=function(t){return!isNaN(t)&&t>=1&&t<=40}});var ht=p(I=>{var Yt="[0-9]+",Ke="[A-Z $%*+\\-./:]+",J="(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+";J=J.replace(/u/g,"\\u");var Je="(?:(?![A-Z0-9 $%*+\\-./:]|"+J+`)(?:.|[\r
+]))+`;I.KANJI=new RegExp(J,"g");I.BYTE_KANJI=new RegExp("[^A-Z0-9 $%*+\\-./:]+","g");I.BYTE=new RegExp(Je,"g");I.NUMERIC=new RegExp(Yt,"g");I.ALPHANUMERIC=new RegExp(Ke,"g");var ve=new RegExp("^"+J+"$"),Ye=new RegExp("^"+Yt+"$"),Oe=new RegExp("^[A-Z0-9 $%*+\\-./:]+$");I.testKanji=function(t){return ve.test(t)};I.testNumeric=function(t){return Ye.test(t)};I.testAlphanumeric=function(t){return Oe.test(t)}});var S=p(m=>{var je=dt(),pt=ht();m.NUMERIC={id:"Numeric",bit:1,ccBits:[10,12,14]};m.ALPHANUMERIC={id:"Alphanumeric",bit:2,ccBits:[9,11,13]};m.BYTE={id:"Byte",bit:4,ccBits:[8,16,16]};m.KANJI={id:"Kanji",bit:8,ccBits:[8,10,12]};m.MIXED={bit:-1};m.getCharCountIndicator=function(t,n){if(!t.ccBits)throw new Error("Invalid mode: "+t);if(!je.isValid(n))throw new Error("Invalid version: "+n);return n>=1&&n<10?t.ccBits[0]:n<27?t.ccBits[1]:t.ccBits[2]};m.getBestModeForData=function(t){return pt.testNumeric(t)?m.NUMERIC:pt.testAlphanumeric(t)?m.ALPHANUMERIC:pt.testKanji(t)?m.KANJI:m.BYTE};m.toString=function(t){if(t&&t.id)return t.id;throw new Error("Invalid mode")};m.isValid=function(t){return t&&t.bit&&t.ccBits};function $e(e){if(typeof e!="string")throw new Error("Param is not a string");switch(e.toLowerCase()){case"numeric":return m.NUMERIC;case"alphanumeric":return m.ALPHANUMERIC;case"kanji":return m.KANJI;case"byte":return m.BYTE;default:throw new Error("Unknown mode: "+e)}}m.from=function(t,n){if(m.isValid(t))return t;try{return $e(t)}catch{return n}}});var Qt=p(U=>{var tt=M(),Ge=lt(),Ot=$(),P=S(),mt=dt(),$t=7973,jt=tt.getBCHDigit($t);function Qe(e,t,n){for(let r=1;r<=40;r++)if(t<=U.getCapacity(r,n,e))return r}function Gt(e,t){return P.getCharCountIndicator(e,t)+4}function Xe(e,t){let n=0;return e.forEach(function(r){let o=Gt(r.mode,t);n+=o+r.getBitsLength()}),n}function Ze(e,t){for(let n=1;n<=40;n++)if(Xe(e,n)<=U.getCapacity(n,t,P.MIXED))return n}U.from=function(t,n){return mt.isValid(t)?parseInt(t,10):n};U.getCapacity=function(t,n,r){if(!mt.isValid(t))throw new Error("Invalid QR Code version");typeof r>"u"&&(r=P.BYTE);let o=tt.getSymbolTotalCodewords(t),s=Ge.getTotalCodewordsCount(t,n),i=(o-s)*8;if(r===P.MIXED)return i;let a=i-Gt(r,t);switch(r){case P.NUMERIC:return Math.floor(a/10*3);case P.ALPHANUMERIC:return Math.floor(a/11*2);case P.KANJI:return Math.floor(a/13);case P.BYTE:default:return Math.floor(a/8)}};U.getBestVersionForData=function(t,n){let r,o=Ot.from(n,Ot.M);if(Array.isArray(t)){if(t.length>1)return Ze(t,o);if(t.length===0)return 1;r=t[0]}else r=t;return Qe(r.mode,r.getLength(),o)};U.getEncodedBits=function(t){if(!mt.isValid(t)||t<7)throw new Error("Invalid QR Code version");let n=t<<12;for(;tt.getBCHDigit(n)-jt>=0;)n^=$t<<tt.getBCHDigit(n)-jt;return t<<12|n}});var te=p(Wt=>{var wt=M(),Zt=1335,We=21522,Xt=wt.getBCHDigit(Zt);Wt.getEncodedBits=function(t,n){let r=t.bit<<3|n,o=r<<10;for(;wt.getBCHDigit(o)-Xt>=0;)o^=Zt<<wt.getBCHDigit(o)-Xt;return(r<<10|o)^We}});var ne=p((Xn,ee)=>{var tn=S();function D(e){this.mode=tn.NUMERIC,this.data=e.toString()}D.getBitsLength=function(t){return 10*Math.floor(t/3)+(t%3?t%3*3+1:0)};D.prototype.getLength=function(){return this.data.length};D.prototype.getBitsLength=function(){return D.getBitsLength(this.data.length)};D.prototype.write=function(t){let n,r,o;for(n=0;n+3<=this.data.length;n+=3)r=this.data.substr(n,3),o=parseInt(r,10),t.put(o,10);let s=this.data.length-n;s>0&&(r=this.data.substr(n),o=parseInt(r,10),t.put(o,s*3+1))};ee.exports=D});var oe=p((Zn,re)=>{var en=S(),yt=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"," ","$","%","*","+","-",".","/",":"];function q(e){this.mode=en.ALPHANUMERIC,this.data=e}q.getBitsLength=function(t){return 11*Math.floor(t/2)+6*(t%2)};q.prototype.getLength=function(){return this.data.length};q.prototype.getBitsLength=function(){return q.getBitsLength(this.data.length)};q.prototype.write=function(t){let n;for(n=0;n+2<=this.data.length;n+=2){let r=yt.indexOf(this.data[n])*45;r+=yt.indexOf(this.data[n+1]),t.put(r,11)}this.data.length%2&&t.put(yt.indexOf(this.data[n]),6)};re.exports=q});var ie=p((Wn,se)=>{var nn=S();function k(e){this.mode=nn.BYTE,typeof e=="string"?this.data=new TextEncoder().encode(e):this.data=new Uint8Array(e)}k.getBitsLength=function(t){return t*8};k.prototype.getLength=function(){return this.data.length};k.prototype.getBitsLength=function(){return k.getBitsLength(this.data.length)};k.prototype.write=function(e){for(let t=0,n=this.data.length;t<n;t++)e.put(this.data[t],8)};se.exports=k});var ae=p((tr,ue)=>{var rn=S(),on=M();function F(e){this.mode=rn.KANJI,this.data=e}F.getBitsLength=function(t){return t*13};F.prototype.getLength=function(){return this.data.length};F.prototype.getBitsLength=function(){return F.getBitsLength(this.data.length)};F.prototype.write=function(e){let t;for(t=0;t<this.data.length;t++){let n=on.toSJIS(this.data[t]);if(n>=33088&&n<=40956)n-=33088;else if(n>=57408&&n<=60351)n-=49472;else throw new Error("Invalid SJIS character: "+this.data[t]+`
+Make sure your charset is UTF-8`);n=(n>>>8&255)*192+(n&255),e.put(n,13)}};ue.exports=F});var ce=p((er,Et)=>{"use strict";var v={single_source_shortest_paths:function(e,t,n){var r={},o={};o[t]=0;var s=v.PriorityQueue.make();s.push(t,0);for(var i,a,u,c,l,h,f,B,C;!s.empty();){i=s.pop(),a=i.value,c=i.cost,l=e[a]||{};for(u in l)l.hasOwnProperty(u)&&(h=l[u],f=c+h,B=o[u],C=typeof o[u]>"u",(C||B>f)&&(o[u]=f,s.push(u,f),r[u]=a))}if(typeof n<"u"&&typeof o[n]>"u"){var w=["Could not find a path from ",t," to ",n,"."].join("");throw new Error(w)}return r},extract_shortest_path_from_predecessor_list:function(e,t){for(var n=[],r=t,o;r;)n.push(r),o=e[r],r=e[r];return n.reverse(),n},find_path:function(e,t,n){var r=v.single_source_shortest_paths(e,t,n);return v.extract_shortest_path_from_predecessor_list(r,n)},PriorityQueue:{make:function(e){var t=v.PriorityQueue,n={},r;e=e||{};for(r in t)t.hasOwnProperty(r)&&(n[r]=t[r]);return n.queue=[],n.sorter=e.sorter||t.default_sorter,n},default_sorter:function(e,t){return e.cost-t.cost},push:function(e,t){var n={value:e,cost:t};this.queue.push(n),this.queue.sort(this.sorter)},pop:function(){return this.queue.shift()},empty:function(){return this.queue.length===0}}};typeof Et<"u"&&(Et.exports=v)});var we=p(z=>{var g=S(),ge=ne(),de=oe(),he=ie(),pe=ae(),Y=ht(),et=M(),sn=ce();function le(e){return unescape(encodeURIComponent(e)).length}function O(e,t,n){let r=[],o;for(;(o=e.exec(n))!==null;)r.push({data:o[0],index:o.index,mode:t,length:o[0].length});return r}function me(e){let t=O(Y.NUMERIC,g.NUMERIC,e),n=O(Y.ALPHANUMERIC,g.ALPHANUMERIC,e),r,o;return et.isKanjiModeEnabled()?(r=O(Y.BYTE,g.BYTE,e),o=O(Y.KANJI,g.KANJI,e)):(r=O(Y.BYTE_KANJI,g.BYTE,e),o=[]),t.concat(n,r,o).sort(function(i,a){return i.index-a.index}).map(function(i){return{data:i.data,mode:i.mode,length:i.length}})}function Ct(e,t){switch(t){case g.NUMERIC:return ge.getBitsLength(e);case g.ALPHANUMERIC:return de.getBitsLength(e);case g.KANJI:return pe.getBitsLength(e);case g.BYTE:return he.getBitsLength(e)}}function un(e){return e.reduce(function(t,n){let r=t.length-1>=0?t[t.length-1]:null;return r&&r.mode===n.mode?(t[t.length-1].data+=n.data,t):(t.push(n),t)},[])}function an(e){let t=[];for(let n=0;n<e.length;n++){let r=e[n];switch(r.mode){case g.NUMERIC:t.push([r,{data:r.data,mode:g.ALPHANUMERIC,length:r.length},{data:r.data,mode:g.BYTE,length:r.length}]);break;case g.ALPHANUMERIC:t.push([r,{data:r.data,mode:g.BYTE,length:r.length}]);break;case g.KANJI:t.push([r,{data:r.data,mode:g.BYTE,length:le(r.data)}]);break;case g.BYTE:t.push([{data:r.data,mode:g.BYTE,length:le(r.data)}])}}return t}function cn(e,t){let n={},r={start:{}},o=["start"];for(let s=0;s<e.length;s++){let i=e[s],a=[];for(let u=0;u<i.length;u++){let c=i[u],l=""+s+u;a.push(l),n[l]={node:c,lastCount:0},r[l]={};for(let h=0;h<o.length;h++){let f=o[h];n[f]&&n[f].node.mode===c.mode?(r[f][l]=Ct(n[f].lastCount+c.length,c.mode)-Ct(n[f].lastCount,c.mode),n[f].lastCount+=c.length):(n[f]&&(n[f].lastCount=c.length),r[f][l]=Ct(c.length,c.mode)+4+g.getCharCountIndicator(c.mode,t))}}o=a}for(let s=0;s<o.length;s++)r[o[s]].end=0;return{map:r,table:n}}function fe(e,t){let n,r=g.getBestModeForData(e);if(n=g.from(t,r),n!==g.BYTE&&n.bit<r.bit)throw new Error('"'+e+'" cannot be encoded with mode '+g.toString(n)+`.
+ Suggested mode is: `+g.toString(r));switch(n===g.KANJI&&!et.isKanjiModeEnabled()&&(n=g.BYTE),n){case g.NUMERIC:return new ge(e);case g.ALPHANUMERIC:return new de(e);case g.KANJI:return new pe(e);case g.BYTE:return new he(e)}}z.fromArray=function(t){return t.reduce(function(n,r){return typeof r=="string"?n.push(fe(r,null)):r.data&&n.push(fe(r.data,r.mode)),n},[])};z.fromString=function(t,n){let r=me(t,et.isKanjiModeEnabled()),o=an(r),s=cn(o,n),i=sn.find_path(s.map,"start","end"),a=[];for(let u=1;u<i.length-1;u++)a.push(s.table[i[u]].node);return z.fromArray(un(a))};z.rawSplit=function(t){return z.fromArray(me(t,et.isKanjiModeEnabled()))}});var Ee=p(ye=>{var rt=M(),At=$(),ln=Rt(),fn=Ut(),gn=_t(),dn=kt(),Nt=Ft(),It=lt(),hn=Jt(),nt=Qt(),pn=te(),mn=S(),Bt=we();function wn(e,t){let n=e.size,r=dn.getPositions(t);for(let o=0;o<r.length;o++){let s=r[o][0],i=r[o][1];for(let a=-1;a<=7;a++)if(!(s+a<=-1||n<=s+a))for(let u=-1;u<=7;u++)i+u<=-1||n<=i+u||(a>=0&&a<=6&&(u===0||u===6)||u>=0&&u<=6&&(a===0||a===6)||a>=2&&a<=4&&u>=2&&u<=4?e.set(s+a,i+u,!0,!0):e.set(s+a,i+u,!1,!0))}}function yn(e){let t=e.size;for(let n=8;n<t-8;n++){let r=n%2===0;e.set(n,6,r,!0),e.set(6,n,r,!0)}}function En(e,t){let n=gn.getPositions(t);for(let r=0;r<n.length;r++){let o=n[r][0],s=n[r][1];for(let i=-2;i<=2;i++)for(let a=-2;a<=2;a++)i===-2||i===2||a===-2||a===2||i===0&&a===0?e.set(o+i,s+a,!0,!0):e.set(o+i,s+a,!1,!0)}}function Cn(e,t){let n=e.size,r=nt.getEncodedBits(t),o,s,i;for(let a=0;a<18;a++)o=Math.floor(a/3),s=a%3+n-8-3,i=(r>>a&1)===1,e.set(o,s,i,!0),e.set(s,o,i,!0)}function bt(e,t,n){let r=e.size,o=pn.getEncodedBits(t,n),s,i;for(s=0;s<15;s++)i=(o>>s&1)===1,s<6?e.set(s,8,i,!0):s<8?e.set(s+1,8,i,!0):e.set(r-15+s,8,i,!0),s<8?e.set(8,r-s-1,i,!0):s<9?e.set(8,15-s-1+1,i,!0):e.set(8,15-s-1,i,!0);e.set(r-8,8,1,!0)}function An(e,t){let n=e.size,r=-1,o=n-1,s=7,i=0;for(let a=n-1;a>0;a-=2)for(a===6&&a--;;){for(let u=0;u<2;u++)if(!e.isReserved(o,a-u)){let c=!1;i<t.length&&(c=(t[i]>>>s&1)===1),e.set(o,a-u,c),s--,s===-1&&(i++,s=7)}if(o+=r,o<0||n<=o){o-=r,r=-r;break}}}function Bn(e,t,n){let r=new ln;n.forEach(function(u){r.put(u.mode.bit,4),r.put(u.getLength(),mn.getCharCountIndicator(u.mode,e)),u.write(r)});let o=rt.getSymbolTotalCodewords(e),s=It.getTotalCodewordsCount(e,t),i=(o-s)*8;for(r.getLengthInBits()+4<=i&&r.put(0,4);r.getLengthInBits()%8!==0;)r.putBit(0);let a=(i-r.getLengthInBits())/8;for(let u=0;u<a;u++)r.put(u%2?17:236,8);return bn(r,e,t)}function bn(e,t,n){let r=rt.getSymbolTotalCodewords(t),o=It.getTotalCodewordsCount(t,n),s=r-o,i=It.getBlocksCount(t,n),a=r%i,u=i-a,c=Math.floor(r/i),l=Math.floor(s/i),h=l+1,f=c-l,B=new hn(f),C=0,w=new Array(i),x=new Array(i),st=0,Pe=new Uint8Array(e.buffer);for(let _=0;_<i;_++){let ut=_<u?l:h;w[_]=Pe.slice(C,C+ut),x[_]=B.encode(w[_]),C+=ut,st=Math.max(st,ut)}let it=new Uint8Array(r),Tt=0,b,N;for(b=0;b<st;b++)for(N=0;N<i;N++)b<w[N].length&&(it[Tt++]=w[N][b]);for(b=0;b<f;b++)for(N=0;N<i;N++)it[Tt++]=x[N][b];return it}function Nn(e,t,n,r){let o;if(Array.isArray(e))o=Bt.fromArray(e);else if(typeof e=="string"){let c=t;if(!c){let l=Bt.rawSplit(e);c=nt.getBestVersionForData(l,n)}o=Bt.fromString(e,c||40)}else throw new Error("Invalid data");let s=nt.getBestVersionForData(o,n);if(!s)throw new Error("The amount of data is too big to be stored in a QR Code");if(!t)t=s;else if(t<s)throw new Error(`
+The chosen QR Code version cannot contain this amount of data.
+Minimum version required to store current data is: `+s+`.
+`);let i=Bn(t,n,o),a=rt.getSymbolSize(t),u=new fn(a);return wn(u,t),yn(u),En(u,t),bt(u,n,0),t>=7&&Cn(u,t),An(u,i),isNaN(r)&&(r=Nt.getBestMask(u,bt.bind(null,u,n))),Nt.applyMask(r,u),bt(u,n,r),{modules:u,version:t,errorCorrectionLevel:n,maskPattern:r,segments:o}}ye.create=function(t,n){if(typeof t>"u"||t==="")throw new Error("No input text");let r=At.M,o,s;return typeof n<"u"&&(r=At.from(n.errorCorrectionLevel,At.M),o=nt.from(n.version),s=Nt.from(n.maskPattern),n.toSJISFunc&&rt.setToSJISFunction(n.toSJISFunc)),Nn(t,o,r,s)}});var Se=qe(Ee(),1);var Ce=new TextEncoder,In=new TextDecoder("utf-8",{fatal:!0});function E(e,t="\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438"){if(!e)throw Error(t)}var Ae=e=>Array.from(e,t=>t.toString(16).padStart(2,"0")).join(""),Mn=async(e,t="SHA-256")=>new Uint8Array(await crypto.subtle.digest(t,e));function Tn(...e){let t=new Uint8Array(e.reduce((r,o)=>r+o.length,0)),n=0;for(let r of e)t.set(r,n),n+=r.length;return t}function Sn(e){return typeof e=="string"&&e.trim()===e&&Ce.encode(e).length<=1024&&!/[\\\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(e)&&e.split("/").every(t=>t&&t===t.trim()&&!/^(\.{1,2}|\.git|\.env(\..*)?|\.npmrc|\.netrc|id_rsa|id_ed25519|.*\.(pem|p12|key))$/i.test(t)&&Ce.encode(t).length<=255)}function Pn(e){E(e&&e.v===2&&typeof e.repo=="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/.test(e.repo)&&!/\/\.{1,2}$/.test(e.repo),"\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0440\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0439");let t=i=>typeof i=="string"&&/^[0-9a-f]{40}$/.test(i),n=(i,a)=>typeof i=="string"&&i.trim()&&i.length<=a&&!/[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(i);for(let i of[e.base,e.local])E(n(i,200)&&/^[\p{L}\p{N}._\/-]+$/u.test(i)&&!/(^|\/)\.|\.\.|\/\/|\.lock(\/|$)|[./]$|^-/.test(i),"\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0438\u043C\u044F \u0432\u0435\u0442\u043A\u0438");E(t(e.commit)&&Array.isArray(e.commits)&&e.commits.length>0&&e.commits.length<=100,"\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0430\u044F \u0438\u0441\u0442\u043E\u0440\u0438\u044F");let r=0,o=0,s=0;for(let i of e.commits){E(t(i.id)&&t(i.tree)&&typeof i.message=="string"&&i.message.trim()&&!i.message.includes("\0")&&Array.isArray(i.files));for(let u of[i.author,i.committer])E(n(u.name,250)&&n(u.email,320)&&n(u.date,40)&&Number.isFinite(Date.parse(u.date)));let a=new Set;for(let u of i.files){E(++s<=200&&Sn(u.path),"\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u043F\u0443\u0442\u044C \u0438\u043B\u0438 \u043F\u0440\u0435\u0432\u044B\u0448\u0435\u043D \u043B\u0438\u043C\u0438\u0442 \u0444\u0430\u0439\u043B\u043E\u0432");let c=u.path.normalize("NFC").toLowerCase();E(!a.has(c),"\u041F\u043E\u0432\u0442\u043E\u0440\u044F\u044E\u0449\u0438\u0439\u0441\u044F \u043F\u0443\u0442\u044C \u2014 "+u.path),a.add(c),E(Number.isSafeInteger(u.size)&&u.size>=-1),E(t(u.old)||u.old===null&&u.size>=0),u.size>=0&&(E(t(u.sha)&&["100644","100755"].includes(u.mode)&&Number.isSafeInteger(u.length)&&u.length>=0),o+=u.length,r+=u.size)}for(let u of a){let c=u.split("/");for(;c.pop()&&c.length;)E(!a.has(c.join("/")),"\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442 \u0444\u0430\u0439\u043B\u0430 \u0438 \u043F\u0430\u043F\u043A\u0438 \u2014 "+u)}}return E(s&&o<=10485760,"\u041B\u0438\u043C\u0438\u0442 \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u0445 \u0432\u0435\u0440\u0441\u0438\u0439 \u2014 10 \u041C\u0438\u0411"),r}async function xn(e,t){let n=new Blob([e]).stream().pipeThrough(t).getReader(),r=0,o=[];for(;;){let{done:s,value:i}=await n.read();if(s)break;if(r+=i.length,r>11010048)throw await n.cancel(),Error("\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D \u043B\u0438\u043C\u0438\u0442 \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u043A\u0438");o.push(i)}return Tn(...o)}async function be(e){E(e.length>33&&e.length<=11010048);let t=Ae(e.subarray(0,32));E(Ae(await Mn(e.subarray(32)))===t,"SHA-256 \u043D\u0435 \u0441\u043E\u0432\u043F\u0430\u043B. \u041D\u0430\u0447\u043D\u0438\u0442\u0435 \u043F\u0440\u0438\u0451\u043C \u0437\u0430\u043D\u043E\u0432\u043E."),E(e[32]<2);let n=e[32]?await xn(e.subarray(33),new DecompressionStream("gzip")):e.subarray(33),r=4+new DataView(n.buffer,n.byteOffset,n.length).getUint32(0);E(r<=n.length&&r<=512*1024);let o=JSON.parse(In.decode(n.subarray(4,r)));E(Pn(o)===n.length-r);let s=r;for(let i of o.commits)for(let a of i.files)a.data=a.size<0?null:n.subarray(s,s+=a.size);return{...o,digest:t}}var Ne=new Uint8Array(65536),Ie=new Uint8Array(256);for(let e=1;e<256;e++)for(let t=1;t<256;t++){let n=e,r=t,o=0;for(;r;)r&1&&(o^=n),r>>=1,n=n<<1^(n&128?285:0);Ne[e*256+t]=o,o===1&&(Ie[e]=t)}function Rn(e,t,n){let r=n<<8;for(let o=0;o<t.length;o++)e[o]^=Ne[r+t[o]]}function Ln(e,t){let n=new Uint8Array(e);if(t<e)n[t]=1;else for(let r=0;r<e;r++)n[r]=Ie[r^t];return n}var j=32,Be=24,Mt=[512,960,1408];function*Me(e,t){let n=Math.ceil(e.length/t),r=Math.ceil(n/j);for(let o=0;;o++)for(let s=0;s<r;s++){let i=Math.min(j,n-s*j),a=i+Math.ceil(i/2),u=e.subarray(s*j*t,(s*j+i)*t);for(let c=0;c<a;c++){let l=o===0?c:i+((o-1)*a+c+Math.ceil(i/2))%(256-i),h=new Uint8Array(Be+t),f=new DataView(h.buffer);h.set([81,80,82,1]),h.set(e.subarray(0,12),4),f.setUint32(16,e.length),f.setUint16(20,s),h[22]=l,h[23]=Mt.indexOf(t);let B=h.subarray(Be);if(l<i)B.set(u.subarray(l*t,(l+1)*t));else{let C=Ln(i,l);for(let w=0;w<i;w++)Rn(B,u.subarray(w*t,(w+1)*t),C[w])}yield h}}}var y=e=>document.getElementById(e),ot=y("qr"),Te=ot.getContext("2d",{alpha:!1});async function Un(){let e=Uint8Array.from(atob(y("wire").textContent),l=>l.charCodeAt(0));y("wire").remove();let t=await be(e);y("repo").textContent=t.repo,y("route").textContent=t.local+" \u2192 "+t.base+`
+`+t.commit.slice(0,8)+".."+t.commits.at(-1).id.slice(0,8),y("summary").textContent="\u041A\u043E\u043C\u043C\u0438\u0442\u043E\u0432 \xB7 "+t.commits.length+"   /   "+e.length.toLocaleString("ru")+" \u0411",y("checksum").textContent=t.digest.slice(0,16);for(let l of t.commits){let h=document.createElement("pre");h.textContent=l.id.slice(0,7)+" "+l.message.trim()+`
+`+l.files.map(f=>(f.size<0?"\u2212 ":f.old?"~ ":"+ ")+f.path).join(`
+`),y("history").append(h)}let n,r,o,s=!1,i=0;function a(){let l=[];for(let C=0;C<(y("mono").checked?1:3);C++){let w=n.next().value;l.push(Se.default.create([{data:w,mode:"byte"}],{version:[18,25,27][r],maskPattern:i++%8,errorCorrectionLevel:r===2?"L":"M"}).modules)}let h=l[0].size,f=h+10;ot.width!==f&&(ot.width=ot.height=f);let B=Te.createImageData(f,f);B.data.fill(255);for(let C=0;C<h;C++)for(let w=0;w<h;w++)for(let x=0;x<3;x++)(l[x]||l[0]).data[C*h+w]&&(B.data[((C+5)*f+w+5)*4+x]=0);Te.putImageData(B,0,0)}function u(){clearInterval(o),s||(a(),o=setInterval(a,1e3/Number(y("fps").value)))}function c(){r=Number(y("profile").value),n=Me(e,Mt[r]),u(),s&&a()}y("profile").onchange=c,y("mono").onchange=u,y("fps").onchange=u,y("expand").onclick=()=>y("screen").requestFullscreen(),y("pause").onclick=()=>{s=!s,y("pause").textContent=s?"\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C":"\u041F\u0430\u0443\u0437\u0430",u()},c()}Un().catch(e=>y("error").textContent=e.message);})();
+</script><!--
+The MIT License (MIT)
+
+Copyright (c) 2012 Ryan Day
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+```
+Dijkstra path-finding functions. Adapted from the Dijkstar Python project.
+
+Copyright (C) 2008
+  Wyatt Baldwin <self@wyattbaldwin.com>
+  All rights reserved
+
+Licensed under the MIT license.
+
+  http://www.opensource.org/licenses/mit-license.php
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+--></body></html>

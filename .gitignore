@@ -5,3 +5,11 @@ __pycache__/
 reports/*.json
 mac_sync-CP*.zip
 /.idea/
+
+# QR Sync
+node_modules/
+testdir
+test-*.png
+fixture/
+/artifacts/
+/local-notes/
