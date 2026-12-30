@@ -38,13 +38,15 @@ let created = null,
   idx = 0,
   writes = 0,
   moved = false,
-  pushed = null;
+  pushed = null,
+  patches = 0;
 export const api = async (path, payload, method = 'GET') => {
   if (payload) writes++;
-  if (path === '') return { full_name: m.repo, visibility: 'private' };
+  if (path === '') return { full_name: m.repo, visibility: 'private', default_branch: 'main' };
   if (method === 'PATCH' && path === '/git/ref/heads/main') {
     assert.equal(payload.force, false);
     assert.equal(payload.sha, rev('HEAD'));
+    patches++;
     pushed = payload.sha;
     return { object: { sha: pushed } };
   }
@@ -122,6 +124,7 @@ export function resetMock() {
   writes = 0;
   moved = false;
   pushed = null;
+  patches = 0;
 }
 if (process.argv[1].endsWith('integration.mjs')) {
   const directPlan = await prepare(m, api);
@@ -130,10 +133,15 @@ if (process.argv[1].endsWith('integration.mjs')) {
   const totalDirect = writes;
   assert.equal(await publish(directPlan, api, () => {}, true), rev('HEAD'));
   assert.equal(writes, totalDirect);
+  pushed = null;
+  moved = true;
+  await assert.rejects(publish(directPlan, api, () => {}, true), /Базовая ветка/);
+  moved = false;
   idx = 0;
   created = null;
   posted = null;
   pushed = null;
+  patches = 0;
   writes = 0;
   moved = true;
   await assert.rejects(prepare(m, api), /Базовая ветка/);
@@ -148,6 +156,14 @@ if (process.argv[1].endsWith('integration.mjs')) {
   const total = writes;
   assert.equal(await publish(plan, api), 14);
   assert.equal(writes, total);
+  // Существующий PR не маскируется под прямую заливку: прямой режим
+  // не смотрит список PR и делает PATCH.
+  assert.equal(await publish(plan, api, () => {}, true), rev('HEAD'));
+  assert.equal(pushed, rev('HEAD'));
+  // Повтор прямой заливки в той же вкладке: «уже залито», без PATCH.
+  const patchesBefore = patches;
+  assert.equal(await publish(plan, api, () => {}, true), rev('HEAD'));
+  assert.equal(patches, patchesBefore);
   console.log(
     'OK: 3 QR densities, loss, duplicates, corrupted package, stale base, staged/untracked exclusion, 2 commit trees, 5 changes, 1 sync PR, replay',
   );

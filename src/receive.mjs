@@ -292,16 +292,24 @@ $('delete-token').onclick = () => {
   report('Сохранённый токен удалён.');
 };
 $('consent').onchange = () => ($('publish').disabled = !$('consent').checked);
-$('mode-pr').onchange = syncMode;
-$('mode-direct').onchange = syncMode;
+const onModeChange = () => {
+  // Текст consent меняется вместе с режимом — прежнее подтверждение не
+  // переносится на другой режим.
+  $('consent').checked = false;
+  $('publish').disabled = true;
+  syncMode();
+};
+$('mode-pr').onchange = onModeChange;
+$('mode-direct').onchange = onModeChange;
 $('publish').onclick = () =>
   perform($('publish'), async () => {
     if (!$('consent').checked) return;
+    const mode = direct();
     $('consent').disabled = true;
     try {
-      const result = await publish(plan, api, report, direct());
+      const result = await publish(plan, api, report, mode);
       api = null;
-      if (direct()) {
+      if (mode) {
         $('result').textContent = plan.repo + ' · залито напрямую в ' + plan.base;
         $('link').hidden = true;
       } else {

@@ -161,21 +161,27 @@ export async function prepare(pkg, api, report = () => {}) {
 }
 export async function publish(plan, api, report = () => {}, direct = false) {
   const { head, base, branch, steps, title, body, root, repo } = plan;
-  const existing = await api('/pulls?state=all&head=' + enc(repo.split('/')[0] + ':' + branch));
-  const prior = existing.find(
-    (p) => p.head.ref === branch && p.head.repo?.full_name === repo && p.base.ref === base,
-  );
-  if (prior) {
-    check(
-      prior.state === 'open' && prior.body === body,
-      'Такой пакет уже отправляли. Проверьте PR #' + prior.number,
+  if (!direct) {
+    // Прямой режим не смотрит список PR: ему нужен только Contents, а
+    // существующий PR не должен маскироваться под успешную заливку.
+    const existing = await api('/pulls?state=all&head=' + enc(repo.split('/')[0] + ':' + branch));
+    const prior = existing.find(
+      (p) => p.head.ref === branch && p.head.repo?.full_name === repo && p.base.ref === base,
     );
-    const remote = await api('/git/commits/' + prior.head.sha);
-    check(remote.tree.sha === steps.at(-1).expected, 'Ветка существующего PR изменилась');
-    return prior.number;
-  }
-  if (!direct || steps.some((s) => !s.commit))
+    if (prior) {
+      check(
+        prior.state === 'open' && prior.body === body,
+        'Такой пакет уже отправляли. Проверьте PR #' + prior.number,
+      );
+      const remote = await api('/git/commits/' + prior.head.sha);
+      check(remote.tree.sha === steps.at(-1).expected, 'Ветка существующего PR изменилась');
+      return prior.number;
+    }
     check((await ref(api, base)).object.sha === head, moved);
+  }
+  // В прямом режиме входная проверка пропускается: проверка перед PATCH
+  // отличает «база уже на итоговой вершине» (повтор без записи) от
+  // «база на head» (PATCH) и от сдвига чужой историей.
   let parent = head,
     treeSha = root;
   for (const [i, step] of steps.entries()) {
