@@ -2,6 +2,10 @@
 <p id="intro">
   Считайте цветной QR с экрана ноутбука. Перед публикацией вы сможете проверить изменения.
 </p>
+<section id="saved-token-box" class="box" hidden>
+  <p>Токен сохранён на этом устройстве.</p>
+  <button type="button" id="delete-token">Удалить сохранённый токен</button>
+</section>
 <section id="scan" class="box">
   <div id="view" hidden><video playsinline muted autoplay></video></div>
   <div class="row"><span id="state">Камера выключена</span><strong id="percent"></strong></div>
@@ -23,8 +27,10 @@
     <h2>Подключить GitHub</h2>
     <p>Для проверки базы и сборки файлов нужен токен с доступом к выбранному репозиторию.</p>
     <small
-      >Fine-grained token · Contents и Pull requests — Read and write. Токен остаётся в памяти
-      вкладки и передаётся только в API GitHub.</small
+      >Fine-grained token · Contents и Pull requests — Read and write. Токен передаётся только в
+      API GitHub. Если включено запоминание, он сохраняется в localStorage этого сайта в открытом
+      виде и подгружается при следующем визите — используйте только на своём устройстве и удалите
+      его кнопкой на странице после работы.</small
     >
     <label for="token">Токен GitHub</label>
     <input
@@ -36,6 +42,9 @@
       spellcheck="false"
       placeholder="github_pat_…"
     />
+    <label
+      ><input type="checkbox" id="remember" />Запомнить токен на этом устройстве</label
+    >
     <button class="primary" id="check">Проверить изменения</button>
     <small>На этом шаге GitHub открывается только для чтения.</small>
   </article>
