@@ -30,6 +30,10 @@ export function client(repo, token) {
         'GitHub ' +
           res.status +
           ' · ' +
+          method +
+          ' ' +
+          route +
+          ' · ' +
           ({
             401: 'Проверьте токен',
             403: 'Недостаточно прав или исчерпан лимит API',
