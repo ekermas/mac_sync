@@ -37,11 +37,13 @@ let created = null,
   posted = null,
   idx = 0,
   writes = 0,
-  moved = false;
-export const api = async (path, payload) => {
+  moved = false,
+  pushed = null;
+export const api = async (path, payload, method = 'GET') => {
   if (payload) writes++;
   if (path === '') return { full_name: m.repo, visibility: 'private' };
-  if (path === '/git/ref/heads/main') return { object: { sha: moved ? '0'.repeat(40) : m.commit } };
+  if (path === '/git/ref/heads/main')
+    return { object: { sha: pushed ?? (moved ? '0'.repeat(40) : m.commit) } };
   if (path.startsWith('/git/commits/'))
     return { tree: { sha: rev(path.split('/').at(-1) + '^{tree}') } };
   if (path.startsWith('/git/trees/')) {
@@ -83,6 +85,12 @@ export const api = async (path, payload) => {
     if (!created) throw Object.assign(Error('not found'), { status: 404 });
     return { object: created };
   }
+  if (method === 'PATCH' && path === '/git/ref/heads/main') {
+    assert.equal(payload.force, false);
+    assert.equal(payload.sha, rev('HEAD'));
+    pushed = payload.sha;
+    return { object: { sha: pushed } };
+  }
   if (path === '/git/refs') {
     assert(!created);
     assert.equal(payload.sha, rev('HEAD'));
@@ -108,6 +116,17 @@ export const api = async (path, payload) => {
   throw Error(path);
 };
 if (process.argv[1].endsWith('integration.mjs')) {
+  const directPlan = await prepare(m, api);
+  assert.equal(directPlan.defaultBranch, 'main');
+  assert.equal(await publish(directPlan, api, () => {}, true), rev('HEAD'));
+  const totalDirect = writes;
+  assert.equal(await publish(directPlan, api, () => {}, true), rev('HEAD'));
+  assert.equal(writes, totalDirect);
+  idx = 0;
+  created = null;
+  posted = null;
+  pushed = null;
+  writes = 0;
   moved = true;
   await assert.rejects(prepare(m, api), /Базовая ветка/);
   moved = false;
