@@ -5,6 +5,7 @@ import { api } from './integration.mjs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 const dir = readFileSync('testdir', 'utf8');
+const TOKEN_KEY = 'qr-sync:github-pat';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   const sender = await browser.newPage({ viewport: { width: 1350, height: 820 } });
@@ -94,9 +95,11 @@ try {
     await sender.locator('#checksum').textContent(),
   );
   await phone.fill('#token', 'MOCK-TOKEN');
+  await phone.check('#remember');
   await phone.click('#check');
   await phone.locator('#confirm').waitFor({ timeout: 5000 });
   assert.equal(writes, 0);
+  assert.equal(await phone.evaluate((k) => localStorage.getItem(k), TOKEN_KEY), 'MOCK-TOKEN');
   assert(await phone.locator('#publish').isDisabled());
   await phone.check('#consent');
   await phone.click('#publish');
@@ -106,6 +109,24 @@ try {
     'https://github.com/example/demo/pull/14',
   );
   console.log('Test PR passed with confirmation and mock API');
+  // Saved token survives a reload (masked prefill), then the button removes it.
+  await phone.goto('https://local.test/');
+  await phone.waitForSelector('#saved-token-box');
+  const restored = await phone.evaluate(() => ({
+    token: document.getElementById('token').value,
+    remember: document.getElementById('remember').checked,
+    disabled: document.getElementById('delete-token').disabled,
+  }));
+  assert.deepEqual(restored, { token: 'MOCK-TOKEN', remember: true, disabled: false });
+  await phone.click('#delete-token');
+  assert.equal(await phone.evaluate((k) => localStorage.getItem(k), TOKEN_KEY), null);
+  const cleared = await phone.evaluate(() => ({
+    token: document.getElementById('token').value,
+    remember: document.getElementById('remember').checked,
+    boxHidden: document.getElementById('saved-token-box').hidden,
+  }));
+  assert.deepEqual(cleared, { token: '', remember: false, boxHidden: true });
+  console.log('Saved token restored after reload and deleted by button');
   assert.equal(out.length, 0);
 } finally {
   await browser.close();

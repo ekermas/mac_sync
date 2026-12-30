@@ -1,6 +1,40 @@
 import { Receiver, unpack, decoder } from './protocol.mjs';
 import { client, prepare, publish } from './github.mjs';
 const $ = (id) => document.getElementById(id);
+const TOKEN_KEY = 'qr-sync:github-pat';
+function readSavedToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+function writeSavedToken(token) {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function removeSavedToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
+function syncTokenUi() {
+  const saved = Boolean(readSavedToken());
+  $('saved-token-box').hidden = !saved;
+  $('delete-token').disabled = !saved;
+}
+function restoreSavedToken() {
+  const saved = readSavedToken();
+  if (!saved) return;
+  $('token').value = saved;
+  $('remember').checked = true;
+  syncTokenUi();
+}
+restoreSavedToken();
 const video = document.querySelector('video'),
   canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -205,12 +239,28 @@ async function perform(btn, fn) {
 $('check').onclick = () =>
   perform($('check'), async () => {
     report('Чтение базовой ветки…');
-    const candidate = client(pkg.repo, $('token').value.trim());
+    const token = $('token').value.trim();
+    const remember = $('remember').checked;
+    const candidate = client(pkg.repo, token);
     $('token').value = '';
     plan = await prepare(pkg, candidate, report);
     api = candidate;
+    if (remember) {
+      if (!writeSavedToken(token))
+        error(Error('Проверка пройдена, но токен не удалось сохранить в localStorage.'));
+    } else removeSavedToken();
+    syncTokenUi();
     review();
   });
+$('delete-token').onclick = () => {
+  removeSavedToken();
+  $('token').value = '';
+  $('remember').checked = false;
+  api = null;
+  plan = null;
+  syncTokenUi();
+  report('Сохранённый токен удалён.');
+};
 $('consent').onchange = () => ($('publish').disabled = !$('consent').checked);
 $('publish').onclick = () =>
   perform($('publish'), async () => {
