@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a QR package from committed Git history. No network calls or writes to the Git index."""
+"""Build a QR package from committed Git history. Unless --no-fetch-pull, first fetch the upstream branch and fast-forward it when safe."""
 import argparse, gzip, hashlib, json, os, re, struct, subprocess, sys
 import base64, tempfile, webbrowser
 from pathlib import Path
@@ -109,11 +109,40 @@ def collect(repo, base, branch, head, local):
     body = b'\x01' + gzip.compress(raw, mtime=0)
     return hashlib.sha256(body).digest() + body
 
+def is_ancestor(ancestor, descendant):
+    return subprocess.call(['git', '--no-optional-locks', 'merge-base', '--is-ancestor', ancestor, descendant]) == 0
+
+def in_progress():
+    return any(subprocess.call(['git', '--no-optional-locks', 'rev-parse', '--verify', '-q', name]) == 0 for name in ('MERGE_HEAD', 'REBASE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'))
+
+def resolve(ref):
+    return (git('rev-parse', '--verify', ref + '^{commit}').decode().strip(),
+            git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip())
+
+def refresh_upstream(ref, remote, branch):
+    try:
+        git('fetch', '--no-tags', remote, '+' + branch + ':' + ref)
+    except subprocess.CalledProcessError:
+        raise ValueError(f'Не удалось обновить {ref} (fetch). Проверьте сеть и доступ к remote.') from None
+    base, head = resolve(ref)
+    if base == head or is_ancestor(base, head):
+        return base, head
+    if not is_ancestor(head, base):
+        raise ValueError('Ветки разошлись. Сначала синхронизируйте базу и выполните rebase.')
+    if git('status', '--porcelain', '--untracked-files=no').strip() or in_progress():
+        raise ValueError('Есть незафиксированные изменения. Зафиксируйте или отложите их перед pull.')
+    try:
+        git('pull', '--ff-only', remote, branch)
+    except subprocess.CalledProcessError:
+        raise ValueError('Не удалось обновить ветку (pull --ff-only). Проверьте рабочее дерево и повторите.') from None
+    return resolve(ref)
+
 def main():
     root = Path(__file__).resolve().parent
-    p = argparse.ArgumentParser(description='Показать новые локальные коммиты в виде цветного QR. Нет сетевых запросов.')
+    p = argparse.ArgumentParser(description='Показать новые локальные коммиты в виде цветного QR. Сначала обновляет upstream-ветку (fetch + pull --ff-only), если не указан --no-fetch-pull.')
     p.add_argument('--base', help='Локальная ссылка на удалённую ветку, например origin/main. По умолчанию @{upstream}')
     p.add_argument('--repo', help='owner/repo. По умолчанию из адреса удалённого репозитория')
+    p.add_argument('--no-fetch-pull', action='store_true', help='Не выполнять fetch/pull upstream-ветки перед сборкой пакета')
     p.add_argument('-o', '--output', help='Сохранить автономный HTML вместо временного файла и открытия браузера')
     args = p.parse_args()
     local = git('symbolic-ref', '--short', 'HEAD').decode().strip()
@@ -132,8 +161,10 @@ def main():
         if not m:
             raise ValueError('Укажите --repo owner/repo')
         repo = m[1].removesuffix('.git')
-    base = git('rev-parse', '--verify', ref + '^{commit}').decode().strip()
-    head = git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
+    if args.no_fetch_pull:
+        base, head = resolve(ref)
+    else:
+        base, head = refresh_upstream(ref, remote, branch)
     data = collect(repo, base, branch, head, local)
     print(repo, branch, base[:9] + '..' + head[:9], len(data), 'байт')
     template = (root / 'sender.html').read_text(encoding='utf-8')
