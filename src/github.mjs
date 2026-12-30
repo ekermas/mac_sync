@@ -225,7 +225,8 @@ export async function publish(plan, api, report = () => {}, direct = false) {
     const current = (await ref(api, base)).object.sha;
     if (current === parent) return parent; // already pushed; idempotent replay
     check(current === head, moved);
-    await api('/git/ref/heads/' + base.split('/').map(enc).join('/'), {
+    // PATCH идёт на /git/refs/ (множественное), в отличие от GET /git/ref/.
+    await api('/git/refs/heads/' + base.split('/').map(enc).join('/'), {
       sha: parent,
       force: false,
     }, 'PATCH');

@@ -43,7 +43,7 @@ let created = null,
 export const api = async (path, payload, method = 'GET') => {
   if (payload) writes++;
   if (path === '') return { full_name: m.repo, visibility: 'private', default_branch: 'main' };
-  if (method === 'PATCH' && path === '/git/ref/heads/main') {
+  if (method === 'PATCH' && path === '/git/refs/heads/main') {
     assert.equal(payload.force, false);
     assert.equal(payload.sha, rev('HEAD'));
     patches++;
