@@ -115,6 +115,14 @@ export const api = async (path, payload, method = 'GET') => {
   }
   throw Error(path);
 };
+export function resetMock() {
+  created = null;
+  posted = null;
+  idx = 0;
+  writes = 0;
+  moved = false;
+  pushed = null;
+}
 if (process.argv[1].endsWith('integration.mjs')) {
   const directPlan = await prepare(m, api);
   assert.equal(directPlan.defaultBranch, 'main');

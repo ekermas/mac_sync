@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
-import { api } from './integration.mjs';
+import { api, resetMock } from './integration.mjs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 const dir = readFileSync('testdir', 'utf8');
@@ -64,7 +64,7 @@ try {
     let status = 200,
       json;
     try {
-      json = await api(path, payload);
+      json = await api(path, payload, req.method());
     } catch (e) {
       if (!e.status) throw e;
       status = e.status;
@@ -72,22 +72,25 @@ try {
     }
     await route.fulfill({ status, json, headers: { 'Access-Control-Allow-Origin': '*' } });
   });
-  await phone.goto('https://local.test/');
-  await phone.screenshot({ path: 'test-phone.png' });
-  await phone.click('#start', { timeout: 3000 });
-  for (let i = 0; i < 45; i++) {
-    const url = await sender
-      .locator('#qr')
-      .evaluate((c) => ({
-        width: c.width,
-        data: Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data),
-      }));
-    await phone.evaluate((src) => window.showFrame(src), url);
-    await phone.waitForTimeout(180);
-    if (await phone.locator('#review').isVisible()) break;
-    if (i % 10 === 1) console.log(await phone.locator('main').innerText());
+  async function scanPackage() {
+    await phone.goto('https://local.test/');
+    await phone.click('#start', { timeout: 3000 });
+    for (let i = 0; i < 45; i++) {
+      const url = await sender
+        .locator('#qr')
+        .evaluate((c) => ({
+          width: c.width,
+          data: Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data),
+        }));
+      await phone.evaluate((src) => window.showFrame(src), url);
+      await phone.waitForTimeout(180);
+      if (await phone.locator('#review').isVisible()) break;
+      if (i % 10 === 1) console.log(await phone.locator('main').innerText());
+    }
+    console.log(await phone.locator('main').innerText());
   }
-  console.log(await phone.locator('main').innerText());
+  await scanPackage();
+  await phone.screenshot({ path: 'test-phone.png' });
   await phone.screenshot({ path: 'test-review.png' });
   assert.equal(await phone.locator('#repo').textContent(), 'example/demo');
   assert.equal(
@@ -127,6 +130,20 @@ try {
   }));
   assert.deepEqual(cleared, { token: '', remember: false, boxHidden: true });
   console.log('Saved token restored after reload and deleted by button');
+  // Direct publish: same package, mode chosen on the phone page.
+  resetMock();
+  await scanPackage();
+  await phone.fill('#token', 'MOCK-TOKEN');
+  await phone.click('#check');
+  await phone.locator('#confirm').waitFor({ timeout: 5000 });
+  await phone.check('#mode-direct');
+  assert.equal(await phone.textContent('#publish'), 'Залить напрямую в main');
+  await phone.check('#consent');
+  await phone.click('#publish');
+  await phone.locator('#done').waitFor({ timeout: 5000 });
+  assert.equal(await phone.locator('#link').isHidden(), true);
+  assert((await phone.locator('#result').textContent()).includes('напрямую в main'));
+  console.log('Direct push passed with mock API');
   assert.equal(out.length, 0);
 } finally {
   await browser.close();
