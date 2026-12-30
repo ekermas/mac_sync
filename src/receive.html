@@ -27,7 +27,7 @@
     <h2>Подключить GitHub</h2>
     <p>Для проверки базы и сборки файлов нужен токен с доступом к выбранному репозиторию.</p>
     <small
-      >Fine-grained token · Contents и Pull requests — Read and write. Токен передаётся только в
+      >Fine-grained token · Contents — Read and write; Pull requests — Read and write только для режима PR. Токен передаётся только в
       API GitHub. Если включено запоминание, он сохраняется в localStorage этого сайта в открытом
       виде и подгружается при следующем визите — используйте только на своём устройстве и удалите
       его кнопкой на странице после работы.</small
@@ -54,12 +54,13 @@
     <div id="description"></div>
     <p id="notice"></p>
     <div id="files"></div>
+    <label><input type="radio" name="mode" id="mode-pr" value="pr" checked />Через pull request</label>
+    <label><input type="radio" name="mode" id="mode-direct" value="direct" />Напрямую в <span id="mode-base"></span></label>
     <label
-      ><input type="checkbox" id="consent" />Код совпадает. Я проверил репозиторий, все коммиты и
-      разрешаю их публикацию.</label
+      ><input type="checkbox" id="consent" /><span id="consent-text">Код совпадает. Я проверил репозиторий, все коммиты и разрешаю их публикацию.</span></label
     >
     <button id="publish" class="primary" disabled>Создать pull request</button>
-    <small>Будет создана отдельная ветка. Слияние выполняется вручную в GitHub.</small>
+    <small id="publish-hint">Будет создана отдельная ветка. Слияние выполняется вручную в GitHub.</small>
   </article>
 </section>
 <article id="done" hidden>

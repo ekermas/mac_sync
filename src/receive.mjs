@@ -197,20 +197,50 @@ function preview(f) {
     ? 'Двоичный файл · ' + f.data.length + ' Б · ' + f.id
     : text + (f.data.length > 24000 ? '\n… Показано начало файла' : '');
 }
+const direct = () => $('mode-direct').checked;
+function syncMode() {
+  if (!plan) return;
+  $('mode-base').textContent = plan.base;
+  if (direct()) {
+    $('publish').textContent = 'Залить напрямую в ' + plan.base;
+    $('notice').textContent =
+      (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
+      'Коммиты сразу попадут в ветку ' +
+      plan.base +
+      ', без ревью и без pull request' +
+      (plan.base === plan.defaultBranch
+        ? '. Это дефолтная ветка: изменения сразу станут основными.'
+        : '') +
+      ' Будут отправлены и промежуточные версии файлов. Могут запуститься GitHub Actions.';
+    $('consent-text').textContent =
+      'Код совпадает. Я проверил репозиторий, все коммиты и разрешаю их прямую заливку в ' +
+      plan.base +
+      ' без PR.';
+    $('publish-hint').textContent =
+      'Ветка будет обновлена напрямую. Откатить можно только отдельным коммитом.';
+  } else {
+    $('publish').textContent = 'Создать pull request';
+    $('notice').textContent =
+      (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
+      'Ветка ' +
+      plan.branch +
+      ' → ' +
+      plan.base +
+      '. Будут отправлены и промежуточные версии файлов. Могут запуститься GitHub Actions.';
+    $('consent-text').textContent =
+      'Код совпадает. Я проверил репозиторий, все коммиты и разрешаю их публикацию.';
+    $('publish-hint').textContent =
+      'Будет создана отдельная ветка. Слияние выполняется вручную в GitHub.';
+  }
+  $('notice').className = 'warning';
+}
 function review() {
   $('login').hidden = true;
   $('confirm').hidden = false;
   $('title').textContent = plan.title;
   $('visibility').textContent = plan.repo + ' · ' + plan.visibility;
   details($('description'), 'Описание PR и исходные SHA', () => plan.body);
-  $('notice').textContent =
-    (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
-    'Ветка ' +
-    plan.branch +
-    ' → ' +
-    plan.base +
-    '. Будут отправлены и промежуточные версии файлов. Могут запуститься GitHub Actions.';
-  $('notice').className = 'warning';
+  syncMode();
   for (const c of plan.steps) {
     const b = document.createElement('strong');
     b.textContent = c.source.slice(0, 8) + ' · ' + c.message.split('\n')[0];
@@ -262,15 +292,23 @@ $('delete-token').onclick = () => {
   report('Сохранённый токен удалён.');
 };
 $('consent').onchange = () => ($('publish').disabled = !$('consent').checked);
+$('mode-pr').onchange = syncMode;
+$('mode-direct').onchange = syncMode;
 $('publish').onclick = () =>
   perform($('publish'), async () => {
     if (!$('consent').checked) return;
     $('consent').disabled = true;
     try {
-      const number = await publish(plan, api, report);
+      const result = await publish(plan, api, report, direct());
       api = null;
-      $('result').textContent = plan.repo + ' · PR #' + number;
-      $('link').href = 'https://github.com/' + plan.repo + '/pull/' + number;
+      if (direct()) {
+        $('result').textContent = plan.repo + ' · залито напрямую в ' + plan.base;
+        $('link').hidden = true;
+      } else {
+        $('result').textContent = plan.repo + ' · PR #' + result;
+        $('link').hidden = false;
+        $('link').href = 'https://github.com/' + plan.repo + '/pull/' + result;
+      }
       $('done').hidden = false;
       $('review').hidden = true;
       window.scrollTo(0, 0);
