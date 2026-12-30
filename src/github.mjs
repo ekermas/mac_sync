@@ -8,9 +8,9 @@ function base64(bytes) {
 }
 export function client(repo, token) {
   check(token.trim() && !/\s/.test(token), 'Введите токен GitHub без пробелов');
-  return async (route, body) => {
+  return async (route, body, method = body ? 'POST' : 'GET') => {
     const res = await fetch('https://api.github.com/repos/' + repo + route, {
-      method: body ? 'POST' : 'GET',
+      method,
       mode: 'cors',
       credentials: 'omit',
       redirect: 'error',
@@ -150,6 +150,7 @@ export async function prepare(pkg, api, report = () => {}) {
     repo: repo.full_name,
     visibility: repo.visibility || (repo.private ? 'private' : 'public'),
     base,
+    defaultBranch: repo.default_branch || base,
     head,
     root,
     branch,
@@ -158,7 +159,7 @@ export async function prepare(pkg, api, report = () => {}) {
     body,
   };
 }
-export async function publish(plan, api, report = () => {}) {
+export async function publish(plan, api, report = () => {}, direct = false) {
   const { head, base, branch, steps, title, body, root, repo } = plan;
   const existing = await api('/pulls?state=all&head=' + enc(repo.split('/')[0] + ':' + branch));
   const prior = existing.find(
@@ -173,7 +174,8 @@ export async function publish(plan, api, report = () => {}) {
     check(remote.tree.sha === steps.at(-1).expected, 'Ветка существующего PR изменилась');
     return prior.number;
   }
-  check((await ref(api, base)).object.sha === head, moved);
+  if (!direct || steps.some((s) => !s.commit))
+    check((await ref(api, base)).object.sha === head, moved);
   let parent = head,
     treeSha = root;
   for (const [i, step] of steps.entries()) {
@@ -209,7 +211,16 @@ export async function publish(plan, api, report = () => {}) {
     parent = step.commit;
     treeSha = step.expected;
   }
-  check((await ref(api, base)).object.sha === head, moved);
+  if (direct) {
+    const current = (await ref(api, base)).object.sha;
+    if (current === parent) return parent; // already pushed; idempotent replay
+    check(current === head, moved);
+    await api('/git/ref/heads/' + base.split('/').map(enc).join('/'), {
+      sha: parent,
+      force: false,
+    }, 'PATCH');
+    return parent;
+  }
   report('Создание ветки');
   let current;
   try {

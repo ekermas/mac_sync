@@ -42,6 +42,12 @@ let created = null,
 export const api = async (path, payload, method = 'GET') => {
   if (payload) writes++;
   if (path === '') return { full_name: m.repo, visibility: 'private' };
+  if (method === 'PATCH' && path === '/git/ref/heads/main') {
+    assert.equal(payload.force, false);
+    assert.equal(payload.sha, rev('HEAD'));
+    pushed = payload.sha;
+    return { object: { sha: pushed } };
+  }
   if (path === '/git/ref/heads/main')
     return { object: { sha: pushed ?? (moved ? '0'.repeat(40) : m.commit) } };
   if (path.startsWith('/git/commits/'))
@@ -84,12 +90,6 @@ export const api = async (path, payload, method = 'GET') => {
   if (path.startsWith('/git/ref/heads/sync/')) {
     if (!created) throw Object.assign(Error('not found'), { status: 404 });
     return { object: created };
-  }
-  if (method === 'PATCH' && path === '/git/ref/heads/main') {
-    assert.equal(payload.force, false);
-    assert.equal(payload.sha, rev('HEAD'));
-    pushed = payload.sha;
-    return { object: { sha: pushed } };
   }
   if (path === '/git/refs') {
     assert(!created);
