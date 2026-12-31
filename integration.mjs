@@ -146,6 +146,17 @@ if (process.argv[1].endsWith('integration.mjs')) {
   moved = true;
   await assert.rejects(prepare(m, api), /Базовая ветка/);
   moved = false;
+  // Подменённая исходная версия файла: строгий prepare отклоняет,
+  // lenient (verify=false) проходит, но сдвинутая база всё равно отклоняет.
+  const tampered = structuredClone(m);
+  tampered.commits[0].files[0].old = '0'.repeat(40);
+  await assert.rejects(prepare(tampered, api), /Другая версия файла/);
+  const lenient = await prepare(tampered, api, () => {}, false);
+  assert.equal(lenient.verified, false);
+  assert.equal(lenient.steps.length, m.commits.length);
+  moved = true;
+  await assert.rejects(prepare(tampered, api, () => {}, false), /Базовая ветка/);
+  moved = false;
   const plan = await prepare(m, api);
   assert.equal(writes, 0);
   moved = true;
