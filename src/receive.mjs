@@ -2,6 +2,24 @@ import { Receiver, unpack, decoder } from './protocol.mjs';
 import { client, prepare, publish } from './github.mjs';
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'qr-sync:github-pat';
+const VERIFY_KEY = 'qr-sync:verify-changes';
+function readVerify() {
+  try {
+    return localStorage.getItem(VERIFY_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+function writeVerify(on) {
+  try {
+    localStorage.setItem(VERIFY_KEY, on ? '1' : '0');
+  } catch {}
+}
+function syncVerifyBtn() {
+  $('check').textContent = $('verify-changes').checked
+    ? 'Проверить изменения'
+    : 'Собрать изменения';
+}
 function readSavedToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -35,6 +53,12 @@ function restoreSavedToken() {
   syncTokenUi();
 }
 restoreSavedToken();
+$('verify-changes').checked = readVerify();
+syncVerifyBtn();
+$('verify-changes').onchange = () => {
+  writeVerify($('verify-changes').checked);
+  syncVerifyBtn();
+};
 const video = document.querySelector('video'),
   canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -201,10 +225,13 @@ const direct = () => $('mode-direct').checked;
 function syncMode() {
   if (!plan) return;
   $('mode-base').textContent = plan.base;
+  const prefix =
+    (plan.verified === false ? 'Проверка изменений пропущена по вашему выбору. ' : '') +
+    (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '');
   if (direct()) {
     $('publish').textContent = 'Залить напрямую в ' + plan.base;
     $('notice').textContent =
-      (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
+      prefix +
       'Коммиты сразу попадут в ветку ' +
       plan.base +
       ', без ревью и без pull request' +
@@ -221,7 +248,7 @@ function syncMode() {
   } else {
     $('publish').textContent = 'Создать pull request';
     $('notice').textContent =
-      (plan.visibility === 'public' ? 'Публичный репозиторий. ' : '') +
+      prefix +
       'Ветка ' +
       plan.branch +
       ' → ' +
@@ -273,7 +300,7 @@ $('check').onclick = () =>
     const remember = $('remember').checked;
     const candidate = client(pkg.repo, token);
     $('token').value = '';
-    plan = await prepare(pkg, candidate, report);
+    plan = await prepare(pkg, candidate, report, $('verify-changes').checked);
     api = candidate;
     if (remember) {
       if (!writeSavedToken(token))
