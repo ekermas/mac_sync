@@ -97,6 +97,23 @@ try {
     await phone.locator('#checksum').textContent(),
     await sender.locator('#checksum').textContent(),
   );
+  // Verify toggle persists across reload and switches the check button label.
+  await phone.uncheck('#verify-changes');
+  assert.equal(await phone.evaluate((k) => localStorage.getItem(k), 'qr-sync:verify-changes'), '0');
+  assert.equal(await phone.textContent('#check'), 'Собрать изменения');
+  await phone.reload();
+  await phone.waitForLoadState('load');
+  assert.equal(await phone.isChecked('#verify-changes'), false);
+  assert.equal(await phone.textContent('#check'), 'Собрать изменения');
+  await phone.evaluate(() => {
+    const el = document.getElementById('verify-changes');
+    el.checked = true;
+    el.dispatchEvent(new Event('change'));
+  });
+  assert.equal(await phone.evaluate((k) => localStorage.getItem(k), 'qr-sync:verify-changes'), '1');
+  assert.equal(await phone.isChecked('#verify-changes'), true);
+  console.log('Verify toggle persisted across reload');
+  await scanPackage();
   await phone.fill('#token', 'MOCK-TOKEN');
   await phone.check('#remember');
   await phone.click('#check');
