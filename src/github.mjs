@@ -57,7 +57,7 @@ async function readBlob(api, id) {
   return bytes;
 }
 const moved = 'Базовая ветка изменилась. Синхронизируйте ноутбук и соберите пакет заново.';
-export async function prepare(pkg, api, report = () => {}) {
+export async function prepare(pkg, api, report = () => {}, verify = true) {
   const repo = await api('');
   check(
     repo.full_name.toLowerCase() === pkg.repo.toLowerCase() && !repo.archived,
@@ -100,7 +100,7 @@ export async function prepare(pkg, api, report = () => {}) {
     for (const f of c.files) {
       report('Проверка ' + ++i + ' из ' + count);
       const old = overlay.has(f.path) ? overlay.get(f.path) : await lookup(f.path);
-      check(f.old === (old?.sha ?? null), 'Другая версия файла — ' + f.path);
+      if (verify) check(f.old === (old?.sha ?? null), 'Другая версия файла — ' + f.path);
       if (f.size < 0) {
         check(old, 'Нельзя удалить отсутствующий файл — ' + f.path);
         changes.push({ path: f.path, mode: old.mode, data: null, action: 'Удалить' });
@@ -114,7 +114,7 @@ export async function prepare(pkg, api, report = () => {}) {
       const before = old ? (old.data ?? (await readBlob(api, old.sha))) : new Uint8Array();
       const data = applyPatch(before, f.data, f.length);
       const id = await blobId(data);
-      check(id === f.sha, 'Хеш результата не совпал — ' + f.path);
+      if (verify) check(id === f.sha, 'Хеш результата не совпал — ' + f.path);
       changes.push({ path: f.path, mode: f.mode, data, id, action: old ? 'Изменить' : 'Добавить' });
       overlay.set(f.path, { mode: f.mode, data, sha: id });
     }
@@ -155,6 +155,7 @@ export async function prepare(pkg, api, report = () => {}) {
     visibility: repo.visibility || (repo.private ? 'private' : 'public'),
     base,
     defaultBranch: repo.default_branch || base,
+    verified: verify,
     head,
     root,
     branch,
