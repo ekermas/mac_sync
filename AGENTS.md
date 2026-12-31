@@ -43,6 +43,37 @@ python3 fetch-pull-test.py
 (и `python3 fetch-pull-test.py`, если менялся `sync.py`).
 После правок в `src/` коммитить вместе с пересобранным `site/index.html`.
 
+## Деплой статики (локальный скрипт, вне git)
+
+`deploy.sh` в корне репозитория — **локальный**, внесён в `.gitignore`
+и **не коммитится**. Он загружает **только** `site/index.html`
+(никогда не `sender.html` и не сгенерированный HTML сеанса) на
+`ideology@213.171.31.37` в
+`/home/ideology/private-assistant/server/deploy/static/index.html`
+по SSH-ключу из домашней папки (`~/.ssh/id_ed25519`, `BatchMode`,
+`IdentitiesOnly=yes`).
+
+```sh
+./deploy.sh            # сначала npm run build, затем загрузка
+./deploy.sh --no-build # загрузить существующий site/index.html
+./deploy.sh --dry-run  # показать ssh/scp-команды, ничего не трогать
+```
+
+Переопределение через окружение: `DEPLOY_SSH_TARGET`,
+`DEPLOY_REMOTE_DIR`, `DEPLOY_SSH_KEY`.
+
+Структура скрипта: парсинг `--no-build`/`--dry-run`/`--help` →
+проверка наличия `ssh`/`scp`/`npm` и читаемости ключа → опциональный
+`npm run build` → проверка, что `site/index.html` существует и не
+пуст → `ssh mkdir -p` → `scp` во временный файл
+`.index.html.new.<pid>` → атомарный `mv` + `chmod 644` → сверка
+SHA-256 локального и удалённого файла.
+
+Перед деплоем обязательно пройти тесты:
+`npm run build && npm test && npm run test:browser`.
+Содержимое ключа не выводить и не коммитить. Если скрипта нет
+(например, после клонирования), воссоздать его по описанию выше.
+
 ## Правила работы
 
 - Работайте в отдельной ветке, не на `main`, если пользователь не сказал

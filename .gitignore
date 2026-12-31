@@ -13,3 +13,6 @@ test-*.png
 fixture/
 /artifacts/
 /local-notes/
+
+# Local-only deploy script (see AGENTS.md); never commit it.
+deploy.sh
